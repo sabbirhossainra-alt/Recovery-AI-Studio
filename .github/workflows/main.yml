@@ -1,0 +1,290 @@
+name: Recovery AI Studio Bootstrap
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Create Android project
+        run: |
+          mkdir -p app/src/main/java/com/recovery/aistudio
+          mkdir -p app/src/main/res/values
+
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "Recovery AI Studio"
+          include(":app")
+          EOF
+
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.7.3" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+              id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+          }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g
+          org.gradle.parallel=true
+          android.useAndroidX=true
+          kotlin.code.style=official
+          EOF
+
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+              id("org.jetbrains.kotlin.plugin.compose")
+          }
+
+          android {
+              namespace = "com.recovery.aistudio"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.recovery.aistudio"
+                  minSdk = 26
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "0.1.0"
+              }
+
+              buildFeatures {
+                  compose = true
+              }
+          }
+
+          dependencies {
+              implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+              implementation("androidx.activity:activity-compose:1.9.3")
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.ui:ui-tooling-preview")
+              implementation("androidx.compose.foundation:foundation")
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.compose.material:material-icons-extended")
+              implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+              debugImplementation("androidx.compose.ui:ui-tooling")
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
+                  android:label="Recovery AI Studio"
+                  android:allowBackup="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/recovery/aistudio/MainActivity.kt <<'EOF'
+          package com.recovery.aistudio
+
+          import android.os.Bundle
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.setContent
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.material3.*
+          import androidx.compose.runtime.Composable
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.unit.dp
+          import androidx.compose.ui.unit.sp
+
+          class MainActivity : ComponentActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContent { RecoveryStudio() }
+              }
+          }
+
+          private val bg = Color(0xFF090B10)
+          private val panel = Color(0xFF151923)
+          private val accent = Color(0xFF8B5CF6)
+          private val muted = Color(0xFF9299AA)
+
+          @Composable
+          fun RecoveryStudio() {
+              MaterialTheme(
+                  colorScheme = darkColorScheme(
+                      background = bg,
+                      surface = panel,
+                      primary = accent
+                  )
+              ) {
+                  Column(
+                      modifier = Modifier
+                          .fillMaxSize()
+                          .background(bg)
+                          .padding(20.dp)
+                  ) {
+                      Row(
+                          modifier = Modifier.fillMaxWidth(),
+                          horizontalArrangement = Arrangement.SpaceBetween,
+                          verticalAlignment = Alignment.CenterVertically
+                      ) {
+                          Column {
+                              Text("RECOVERY", color = Color.White,
+                                  fontSize = 22.sp, fontWeight = FontWeight.Black)
+                              Text("AI STUDIO", color = accent,
+                                  fontSize = 11.sp, letterSpacing = 4.sp)
+                          }
+                          Text("✦  STUDIO", color = muted, fontSize = 12.sp)
+                      }
+
+                      Spacer(Modifier.height(30.dp))
+
+                      Text("Your creative space",
+                          color = Color.White, fontSize = 25.sp,
+                          fontWeight = FontWeight.Bold)
+                      Text("Make stories move.",
+                          color = muted, fontSize = 14.sp)
+
+                      Spacer(Modifier.height(22.dp))
+
+                      Box(
+                          modifier = Modifier
+                              .fillMaxWidth()
+                              .height(190.dp)
+                              .background(panel, RoundedCornerShape(24.dp)),
+                          contentAlignment = Alignment.Center
+                      ) {
+                          Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                              Text("✦", color = accent, fontSize = 36.sp)
+                              Spacer(Modifier.height(8.dp))
+                              Text("START A NEW PROJECT",
+                                  color = Color.White, fontWeight = FontWeight.Bold)
+                              Text("Import footage · Voice · Create",
+                                  color = muted, fontSize = 12.sp)
+                          }
+                      }
+
+                      Spacer(Modifier.height(18.dp))
+
+                      Button(
+                          onClick = { },
+                          modifier = Modifier.fillMaxWidth().height(58.dp),
+                          shape = RoundedCornerShape(18.dp),
+                          colors = ButtonDefaults.buttonColors(containerColor = accent)
+                      ) {
+                          Text("+   Create Project",
+                              fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                      }
+
+                      Spacer(Modifier.height(28.dp))
+
+                      Text("AI TOOLS", color = muted,
+                          fontSize = 12.sp, letterSpacing = 2.sp)
+                      Spacer(Modifier.height(12.dp))
+
+                      Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                          ToolCard("✂", "Auto Cut")
+                          ToolCard("♫", "Audio Trace")
+                          ToolCard("◈", "Scene Match")
+                      }
+
+                      Spacer(Modifier.height(24.dp))
+
+                      Text("RECENT PROJECTS",
+                          color = muted, fontSize = 12.sp,
+                          letterSpacing = 2.sp)
+                      Spacer(Modifier.height(10.dp))
+
+                      Box(
+                          Modifier.fillMaxWidth()
+                              .background(panel, RoundedCornerShape(16.dp))
+                              .padding(16.dp)
+                      ) {
+                          Text("No projects yet",
+                              color = Color.White, fontWeight = FontWeight.Medium)
+                      }
+
+                      Spacer(Modifier.weight(1f))
+
+                      Text("RECOVERY AI STUDIO  •  BUILD 001",
+                          modifier = Modifier.align(Alignment.CenterHorizontally),
+                          color = Color(0xFF555D70), fontSize = 10.sp)
+                  }
+              }
+          }
+
+          @Composable
+          fun ToolCard(icon: String, label: String) {
+              Column(
+                  modifier = Modifier
+                      .weight(1f)
+                      .height(100.dp)
+                      .background(panel, RoundedCornerShape(16.dp))
+                      .padding(10.dp),
+                  horizontalAlignment = Alignment.CenterHorizontally,
+                  verticalArrangement = Arrangement.Center
+              ) {
+                  Text(icon, fontSize = 24.sp, color = accent)
+                  Spacer(Modifier.height(6.dp))
+                  Text(label, color = Color.White, fontSize = 11.sp)
+              }
+          }
+          EOF
+
+      - name: Commit project files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add settings.gradle.kts build.gradle.kts gradle.properties app
+          git commit -m "Initialize Recovery AI Studio Android project" || echo "No changes to commit"
+          git push
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Recovery-AI-Studio-APK
+          path: app/build/outputs/apk/debug/*.apk
