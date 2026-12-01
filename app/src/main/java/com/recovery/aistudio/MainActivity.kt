@@ -101,10 +101,13 @@ fun RecoveryStudio() {
                 fontSize = 12.sp, letterSpacing = 2.sp)
             Spacer(Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ToolCard("✂", "Auto Cut")
-                ToolCard("♫", "Audio Trace")
-                ToolCard("◈", "Scene Match")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ToolCard("✂", "Auto Cut", Modifier.weight(1f))
+                ToolCard("♫", "Audio Trace", Modifier.weight(1f))
+                ToolCard("◈", "Scene Match", Modifier.weight(1f))
             }
 
             Spacer(Modifier.height(24.dp))
@@ -133,10 +136,9 @@ fun RecoveryStudio() {
 }
 
 @Composable
-fun ToolCard(icon: String, label: String) {
+fun ToolCard(icon: String, label: String, modifier: Modifier = Modifier) {
     Column(
-        modifier = Modifier
-            .weight(1f)
+        modifier = modifier
             .height(100.dp)
             .background(panel, RoundedCornerShape(16.dp))
             .padding(10.dp),
