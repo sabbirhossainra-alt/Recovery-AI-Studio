@@ -590,7 +590,7 @@ fun CapCutTimelineEditor(
             .setEffects(Effects(emptyList(), videoEffects))
             .build()
 
-        val sequence = EditedMediaItemSequence.Builder(listOf(editedItem)).build()
+        val sequence = EditedMediaItemSequence(listOf(editedItem))
         val composition = Composition.Builder(listOf(sequence)).build()
 
         val transformer = Transformer.Builder(context)
