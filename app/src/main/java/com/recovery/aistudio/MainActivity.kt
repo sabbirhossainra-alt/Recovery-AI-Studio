@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -568,10 +570,10 @@ fun CapCutTimelineEditor(
         val targetClip = clips.find { it.id == selectedClipId } ?: clips.first()
         val outFile = File(context.cacheDir, "export_${System.currentTimeMillis()}.mp4")
 
-        val speedEffect = if (targetClip.speed != 1.0f) {
-            Effects(emptyList(), listOf(SpeedChangeEffect(targetClip.speed)))
+        val videoEffects: List<Effect> = if (targetClip.speed != 1.0f) {
+            listOf(SpeedChangeEffect(targetClip.speed))
         } else {
-            Effects.EMPTY
+            emptyList()
         }
 
         val mediaItem = MediaItem.Builder()
@@ -585,10 +587,10 @@ fun CapCutTimelineEditor(
             .build()
 
         val editedItem = EditedMediaItem.Builder(mediaItem)
-            .setEffects(speedEffect)
+            .setEffects(Effects(emptyList(), videoEffects))
             .build()
 
-        val sequence = EditedMediaItemSequence(listOf(editedItem))
+        val sequence = EditedMediaItemSequence.Builder(listOf(editedItem)).build()
         val composition = Composition.Builder(listOf(sequence)).build()
 
         val transformer = Transformer.Builder(context)
@@ -596,7 +598,8 @@ fun CapCutTimelineEditor(
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     isExporting = false
                     try {
-                        val fileName = "Recovery_${project.title.replace(" ", "_")}_${System.currentTimeMillis()}.mp4"
+                        val safeTitle = project.title.replace(Regex("[^A-Za-z0-9_-]"), "_")
+                        val fileName = "Recovery_${safeTitle}_${System.currentTimeMillis()}.mp4"
                         val values = ContentValues().apply {
                             put(MediaStore.Video.Media.DISPLAY_NAME, fileName)
                             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
@@ -642,7 +645,6 @@ fun CapCutTimelineEditor(
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // Top Bar (CapCut style)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -704,7 +706,6 @@ fun CapCutTimelineEditor(
             }
         }
 
-        // Preview Area
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -766,7 +767,6 @@ fun CapCutTimelineEditor(
             }
         }
 
-        // Transport & Timecode Bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -803,7 +803,6 @@ fun CapCutTimelineEditor(
             }
         }
 
-        // Scrubber Slider
         Slider(
             value = if (durationMs > 0L) (playheadMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f,
             onValueChange = { frac ->
@@ -817,7 +816,6 @@ fun CapCutTimelineEditor(
                 .padding(horizontal = 12.dp)
         )
 
-        // Multi-Track Timeline (Video, Audio, Captions)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -939,7 +937,6 @@ fun CapCutTimelineEditor(
             }
         }
 
-        // Status Line
         Text(
             statusText,
             color = accent,
@@ -952,7 +949,6 @@ fun CapCutTimelineEditor(
                 .padding(horizontal = 12.dp, vertical = 4.dp)
         )
 
-        // Bottom CapCut Toolbar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
